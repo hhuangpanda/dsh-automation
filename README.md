@@ -1,4 +1,4 @@
-> **A fork of [alpacachen/dsh-automation](https://github.com/alpacachen/dsh-automation) that adds support for newer DSH versions, tested on 0.2.2-rc.1.**
+> **A fork of [alpacachen/dsh-automation](https://github.com/alpacachen/dsh-automation) that adds support for newer DSH versions, tested on 0.2.2-rc.5.**
 >
 > If you used the original plugin, disable it before installing this one, or tasks will run twice.
 

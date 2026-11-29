@@ -1,6 +1,6 @@
 {
   "name": "@hhuangpanda/dsh-automation",
-  "version": "0.3.38",
+  "version": "0.3.39",
   "description": "Durable agent-created automations for DeepSeek Harness",
   "repository": {
     "type": "git",
