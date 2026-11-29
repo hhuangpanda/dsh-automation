@@ -122,6 +122,60 @@ export interface SelectOption {
   disabled?: boolean | undefined
 }
 
+const VIEWPORT_MARGIN = 12
+const ANCHOR_GAP = 4
+
+/**
+ * Place a portaled host Menu list from its trigger's live rect. Firefox evaluates the
+ * host's viewport clamps and position-try fallbacks against the anchor's unscrolled
+ * position, so a list opened deep inside the editor scroller lands at the window top.
+ * Keeps the host's order: below, then above, then pinned to the window.
+ * @param open - whether the list is showing.
+ * @param trigger - the button passed as the Menu anchor.
+ * @param revision - changes when the Menu remounts its list.
+ */
+export function useViewportPlacement(open: boolean, trigger: React.RefObject<HTMLElement | null>, revision?: unknown): void {
+  React.useLayoutEffect(() => {
+    if (!open) return
+    let frame = 0
+    const place = (): void => {
+      const button = trigger.current
+      const name = button?.parentElement?.style.getPropertyValue('anchor-name')
+      if (button == null || !name) return
+      const list = Array.from(document.body.querySelectorAll<HTMLElement>(':scope > [role="menu"]'))
+        .find((element) => element.style.getPropertyValue('position-anchor') === name)
+      if (list === undefined) return
+      const rect = button.getBoundingClientRect()
+      const viewportWidth = document.documentElement.clientWidth
+      const viewportHeight = document.documentElement.clientHeight
+      const windowTop = Math.max(VIEWPORT_MARGIN, parseFloat(getComputedStyle(list).getPropertyValue('--dsh-frame-overlay-top')) || 0)
+      const style = list.style
+      style.setProperty('position-try-fallbacks', 'none')
+      style.right = style.bottom = 'auto'
+      style.maxHeight = `${viewportHeight - VIEWPORT_MARGIN - windowTop}px`
+      const height = list.offsetHeight
+      const below = rect.bottom + ANCHOR_GAP
+      const above = rect.top - ANCHOR_GAP - height
+      const top = below + height <= viewportHeight - VIEWPORT_MARGIN ? below : above >= windowTop ? above : windowTop
+      style.top = `${top}px`
+      style.left = `${Math.max(VIEWPORT_MARGIN, Math.min(rect.left, viewportWidth - VIEWPORT_MARGIN - list.offsetWidth))}px`
+    }
+    const schedule = (): void => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(place)
+    }
+    place()
+    schedule()
+    document.addEventListener('scroll', schedule, true)
+    window.addEventListener('resize', schedule)
+    return () => {
+      cancelAnimationFrame(frame)
+      document.removeEventListener('scroll', schedule, true)
+      window.removeEventListener('resize', schedule)
+    }
+  }, [open, trigger, revision])
+}
+
 /**
  * Menu-backed replacement for a native `<select>`.
  * @param props.value - the selected option's value.
@@ -137,6 +191,8 @@ export function Select({ value, options, onChange, disabled, id, ariaLabel }: {
   ariaLabel?: string | undefined
 }) {
   const [open, setOpen] = React.useState(false)
+  const triggerRef = React.useRef<HTMLButtonElement>(null)
+  useViewportPlacement(open && !disabled, triggerRef)
   const selected = options.find((option) => option.value === value)
   const entries: MenuEntry[] = options.map((option) => ({
     id: option.value,
@@ -163,6 +219,7 @@ export function Select({ value, options, onChange, disabled, id, ariaLabel }: {
       className="am-select-menu"
       anchor={
         <button
+          ref={triggerRef}
           type="button"
           id={id}
           className="am-select"

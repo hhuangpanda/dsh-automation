@@ -1,4 +1,4 @@
-> **这是 [alpacachen/dsh-automation](https://github.com/alpacachen/dsh-automation) 的 fork，新增支持较新的 DSH 版本，已在 0.2.2-rc.1 上测试。**
+> **这是 [alpacachen/dsh-automation](https://github.com/alpacachen/dsh-automation) 的 fork，新增支持较新的 DSH 版本，已在 0.2.2-rc.5 上测试。**
 >
 > 如果你用过原版插件，请先停用它再安装本插件，否则任务会重复执行。
 
