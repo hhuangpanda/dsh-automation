@@ -2,7 +2,7 @@ import React from 'react'
 import { Menu, type MenuItem } from '@deepseek-ai/dsh-client-ui-primitives'
 import { IconChevronDownOutline14, IconChevronRightOutline14 } from './icons.js'
 import { t as translate } from './i18n.js'
-import type { SelectOption } from './shared.js'
+import { useViewportPlacement, type SelectOption } from './shared.js'
 
 /** Composer-style navigation, controlled by the task draft rather than a live Session. */
 export function ModelSelection({ model, effort, models, efforts, disabled, modelDisabled, effortDisabled, onModel, onEffort, t }: {
@@ -20,6 +20,8 @@ export function ModelSelection({ model, effort, models, efforts, disabled, model
   const [open, setOpen] = React.useState(false)
   const [pane, setPane] = React.useState<'root' | 'model' | 'effort'>('root')
   const firstEntry = React.useRef<HTMLSpanElement>(null)
+  const triggerRef = React.useRef<HTMLButtonElement>(null)
+  useViewportPlacement(open && !disabled, triggerRef, pane)
   React.useEffect(() => {
     if (!open || disabled) return
     // The Host portal is initially hidden for measurement; focus after it is positioned.
@@ -58,7 +60,7 @@ export function ModelSelection({ model, effort, models, efforts, disabled, model
       }}
       onClose={() => setOpen(false)}
       anchor={
-        <button type="button" className="am-select" disabled={disabled} aria-label={t('modelAndReasoning')}
+        <button ref={triggerRef} type="button" className="am-select" disabled={disabled} aria-label={t('modelAndReasoning')}
           aria-haspopup="menu" aria-expanded={open && !disabled}
           onClick={() => { if (!open) setPane('root'); setOpen((value) => !value) }}>
           <span className="am-select-value am-model-summary"><span>{modelLabel}</span><span>{effortLabel}</span></span>
