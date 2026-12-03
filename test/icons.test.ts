@@ -60,8 +60,9 @@ test('all 24 icons render SVG artwork with legacy sizes and decorative semantics
       assert.equal(svg.props.strokeWidth, 1, name)
       const artwork = Children.toArray(svg.props.children)
       assert.ok(artwork.length > 0, name)
-      for (const child of artwork) {
-        assert.ok(isValidElement<any>(child), name)
+      for (const node of artwork) {
+        assert.ok(isValidElement(node), name)
+        const child = node as ReactElement<Record<string, any>>
         assert.ok(child.type === 'path' || child.type === 'rect', name)
         assert.equal(child.props.stroke ?? child.props.fill, 'currentColor', name)
         if (child.type === 'path') assert.match(child.props.d, /^M[\d. -]+/, name)
