@@ -19,10 +19,10 @@ async function invoke(route: Route, method: string, url: string, body?: string, 
   return { status, value: JSON.parse(text) }
 }
 
-function setup(controller: AutomationController, rejection?: 401 | 403) {
+function setup(controller: AutomationController, rejection?: 401 | 403, connection: object = { requestRejection() { return rejection } }) {
   let route: Route | undefined
   const ctx = {
-    connection: { requestRejection() { return rejection } },
+    connection,
     webServer: { register(value: Route) { route = value; return () => { route = undefined } } },
   } as unknown as Context
   const dispose = registerAutomationApi(ctx, controller)
@@ -43,6 +43,12 @@ test('every API route honors Host authentication before reading or changing task
       })
     }
   }
+})
+
+test('routes still serve when the Host connection has no requestRejection (DSH 0.2.3+)', async () => {
+  const controller = { list: () => [], schedulerHealth: () => 'ok' } as unknown as AutomationController
+  const route = setup(controller, undefined, {}).route()
+  assert.deepEqual(await invoke(route, 'GET', '/api/automation/v1/tasks'), { status: 200, value: { tasks: [], scheduler: 'ok' } })
 })
 
 test('run deletion returns precise results and route-specific conflict/not-found errors', async () => {

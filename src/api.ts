@@ -132,7 +132,9 @@ export function registerAutomationApi(ctx: Context, controller: AutomationContro
     kind: 'prefix',
     path: API_ROOT,
     async handler(req, res) {
-      const rejection = ctx.connection.requestRejection(req)
+      // DSH 0.2.3 dropped requestRejection; its WebServer authenticates every route before the handler.
+      const legacy = ctx.connection as { requestRejection?: (req: IncomingMessage) => 401 | 403 | undefined }
+      const rejection = legacy.requestRejection?.(req)
       if (rejection !== undefined) {
         send(res, rejection, { error: rejection === 401 ? 'Unauthorized' : 'Forbidden' })
         return
