@@ -3,3 +3,5 @@ packages:
 
 allowBuilds:
   esbuild: true
+  # Prebuilt binaries ship in the package; skip koffi's install script as npm does.
+  koffi: false

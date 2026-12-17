@@ -7,6 +7,7 @@ import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
+import type {} from '@deepseek-ai/dsh-session-data'
 import type { SessionPersistence } from '@deepseek-ai/dsh-session-persistence'
 import type { AgentConfiguration } from '../src/agent-configuration.js'
 import { DshAutomationRunner } from '../src/runner.js'
@@ -21,23 +22,30 @@ test('live idle Agent reuse preserves the real JSONL exclusive write owner', {
   skip: backendModule === undefined ? 'Set DSH_TEST_JSONL_MODULE to an installed JSONL backend to run real persistence coverage.' : false,
 }, async (t) => {
   const require = createRequire(backendModule!)
-  const [{ Context: RuntimeContext }, { AgentRegistry, agentEvents }, { Session, SessionStore, SessionId, SESSION_FORMAT_VERSION }, { default: JsonlPersistence }] = await Promise.all([
+  const [{ Context: RuntimeContext }, { AgentRegistry, agentEvents }, { Session, SessionStore }, { ArraySessionData }, { SessionId, buildSessionHeader, checkSessionLog }, { default: PersistedSessionDataService }, { apply: mountJsonl }] = await Promise.all([
     import(pathToFileURL(require.resolve('@deepseek-ai/cordis')).href),
     import(pathToFileURL(require.resolve('@deepseek-ai/dsh-agent')).href),
+    import(pathToFileURL(require.resolve('@deepseek-ai/dsh-session-store')).href),
+    import(pathToFileURL(require.resolve('@deepseek-ai/dsh-session-data')).href),
     import(pathToFileURL(require.resolve('@deepseek-ai/dsh-session')).href),
+    import(pathToFileURL(require.resolve('@deepseek-ai/dsh-session-data-persisted')).href),
     import(pathToFileURL(backendModule!).href),
   ])
   const root = await mkdtemp(join(tmpdir(), 'automation-runner-persistence-'))
   const runtime = new RuntimeContext()
   t.after(async () => { try { await runtime.fiber.dispose() } finally { await rm(root, { recursive: true, force: true }) } })
-  const persistence: SessionPersistence = new JsonlPersistence(runtime, { root, compression: 'none' })
+  await mountJsonl(runtime, { root, compression: 'none' })
+  new PersistedSessionDataService(runtime)
+  const persistence = runtime.get('sessionPersistence') as SessionPersistence
   const registry = new AgentRegistry(runtime)
   const sessions = new SessionStore(runtime)
   const id = SessionId('automation-owned-session')
-  const session = Session.create(id, [], { id, version: SESSION_FORMAT_VERSION, createdAt: Date.now(), cwd: root, isSeeded: false })
+  const header = buildSessionHeader(id, { cwd: root })
+  const session = Session.fromData(new ArraySessionData(checkSessionLog(id, header, undefined, undefined, 'snapshot'), runtime.sessionData), { mode: 'create' })
   const writer = await persistence.create(session.header)
   let detach: (() => void) | undefined
   const detachSession = sessions.enter(session)
+  sessions.announce(session)
   try {
     // Store the constructor seed before live SessionStore events reach JSONL.
     await writer.append(session.snapshotEvents())
@@ -111,7 +119,8 @@ test('live idle Agent reuse preserves the real JSONL exclusive write owner', {
     assert.equal(resumeAttempts, 0)
     const reader = await persistence.open(id, 'read')
     try {
-      assert.deepEqual((await reader.read()).events.map((event) => event.type), ['session/end-seed', 'turn/start', 'turn/end', 'turn/start', 'turn/end'])
+      // An empty seed stays empty (no session/end-seed at seq 0); the routed turn events follow.
+      assert.deepEqual((await reader.read()).events.map((event) => event.type), ['turn/start', 'turn/end', 'turn/start', 'turn/end'])
     } finally { await reader.close() }
     await writer.close()
     const nextOwner = await persistence.open(id, 'write')
