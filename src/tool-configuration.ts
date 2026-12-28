@@ -124,6 +124,7 @@ export function registerConfigurationTools(
         if (args.creation_confirmed !== true) throw new Error('Explicit user confirmation of the complete creation preview is required.')
         const cwd = workspaceDirectory(agent)
         const workspace = await rootCtx.workspaceRegistry.create(cwd)
+        const workspacePath = rootCtx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)
         assertProviderModelPair(args.provider, args.model)
         const currentModel = latestSessionModel(agent)
         const capturedProvider = args.provider ?? currentModel?.provider ?? agent.options.provider
@@ -138,7 +139,7 @@ export function registerConfigurationTools(
           const snapshot = await persistence.stat(SessionId(targetSessionId))
           if (snapshot === undefined || snapshot.header.id !== SessionId(targetSessionId)) throw new AutomationError('target_session_not_found', 'pinned session could not be resolved.')
           if (snapshot.header.cwd !== cwd) throw new AutomationError('target_workspace_mismatch', 'pinned session cwd does not match.')
-          target = { mode: 'pinned-session', sessionId: targetSessionId, workspaceId: workspace.id, cwd: workspace.path, fallback: 'fail' }
+          target = { mode: 'pinned-session', sessionId: targetSessionId, workspaceId: workspace.id, cwd: workspacePath, fallback: 'fail' }
         }
         const agentPreset = args.agent_preset ?? rootCtx.agentPresets.composedPreset(agent.ctx)
         const task = await controller.create({
@@ -147,7 +148,7 @@ export function registerConfigurationTools(
           schedule: createSchedule(args),
           execution: {
             workspaceId: workspace.id,
-            cwd: workspace.path,
+            cwd: workspacePath,
             ...(agentPreset === undefined ? {} : { agentPreset }),
             ...(capturedProvider === undefined || capturedModel === undefined ? {} : { provider: capturedProvider, model: capturedModel }),
             ...(args.reasoning_effort === undefined ? {} : { reasoningEffort: args.reasoning_effort }),

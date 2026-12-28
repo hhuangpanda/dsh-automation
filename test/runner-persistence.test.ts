@@ -89,7 +89,10 @@ test('live idle Agent reuse preserves the real JSONL exclusive write owner', {
       effect: runtime.effect.bind(runtime),
       agents: registry,
       get(name: string) { return name === 'sessionPersistence' ? persistence : undefined },
-      workspaceRegistry: { get: () => ({ id: 'workspace-test', path: root }) },
+      workspaceRegistry: {
+        get: () => ({ id: 'workspace-test', defaultEnvironmentId: 'env-test' }),
+        environments: { mainDirectory: () => root },
+      },
       permissionPresets: { set() {} },
       sessions,
     } as unknown as Context
