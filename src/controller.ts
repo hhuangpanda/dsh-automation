@@ -28,7 +28,9 @@ export async function validatePersistedSessionTarget(ctx: Context, task: Automat
   if (snapshot.header.cwd !== task.execution.cwd) throw new AutomationError('target_workspace_mismatch', 'target session cwd does not match the task.')
   const registry = ctx.get('workspaceRegistry')
   const workspace = registry?.get(WorkspaceId(task.execution.workspaceId))
-  if (workspace === undefined || workspace.path !== task.execution.cwd || !workspace.sessionIds.includes(id)) {
+  if (registry === undefined || workspace === undefined
+    || registry.environments.mainDirectory(workspace.defaultEnvironmentId) !== task.execution.cwd
+    || !workspace.sessionIds.includes(id)) {
     throw new AutomationError('target_workspace_mismatch', 'target session must belong to the task workspace.')
   }
   if (snapshot.header.origin === 'subagent' || registry?.archivedSessionIds.includes(id)) {

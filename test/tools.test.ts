@@ -33,7 +33,10 @@ function setup(missingTarget = false) {
   }
   const rootCtx = {
     get(name: string) { return (this as unknown as Record<string, unknown>)[name] },
-    workspaceRegistry: { create: async () => ({ id: 'workspace', path: '/tmp/workspace' }) },
+    workspaceRegistry: {
+      create: async () => ({ id: 'workspace', defaultEnvironmentId: 'env-workspace' }),
+      environments: { mainDirectory: () => '/tmp/workspace' },
+    },
     agentPresets: { composedPreset: () => 'standard' },
     sessionPersistence: { stat: async (id: SessionId) => missingTarget ? undefined : ({ header: { id, cwd: '/tmp/workspace' } }) },
   } as unknown as Context

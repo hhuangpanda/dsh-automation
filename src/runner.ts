@@ -18,7 +18,9 @@ import '@deepseek-ai/dsh-workspace'
 import type {} from '@deepseek-ai/dsh-session-persistence'
 import type {} from '@deepseek-ai/dsh-api-session-controller'
 
-declare module '@deepseek-ai/dsh-llm' {
+import type {} from '@deepseek-ai/dsh-llm/types'
+
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     // Same identity the Host assigns when migrating our legacy plugin source.
     'plugin:automation': { kind: 'plugin:automation' }
@@ -225,7 +227,8 @@ export class DshAutomationRunner implements AutomationRunner {
       const workspace = this.ctx.workspaceRegistry.get(WorkspaceId(target?.workspaceId ?? task.execution.workspaceId))
         ?? (pinned ? undefined : await this.ctx.workspaceRegistry.create(task.execution.cwd))
       if (workspace === undefined) throw new AutomationError('target_workspace_mismatch', 'target workspace is unavailable.')
-      if (target !== undefined && workspace.path !== target.cwd) throw new AutomationError('target_workspace_mismatch', 'target cwd does not match.')
+      const workspaceDirectory = this.ctx.workspaceRegistry.environments.mainDirectory(workspace.defaultEnvironmentId)
+      if (target !== undefined && workspaceDirectory !== target.cwd) throw new AutomationError('target_workspace_mismatch', 'target cwd does not match.')
       if (pinned) {
         const persistence = this.ctx.get('sessionPersistence')
         if (persistence === undefined) throw new AutomationError('target_session_unavailable', 'persisted session inspection is unavailable.')
@@ -245,7 +248,7 @@ export class DshAutomationRunner implements AutomationRunner {
       } else {
         handle = await this.ctx.agents.create({
           sessionId,
-          meta: { cwd: workspace.path, ...(task.execution.agentPreset === undefined ? {} : { agentPreset: task.execution.agentPreset }) },
+          meta: { cwd: workspaceDirectory, ...(task.execution.agentPreset === undefined ? {} : { agentPreset: task.execution.agentPreset }) },
           agentOptions: {
             ...(task.execution.provider === undefined ? {} : { provider: task.execution.provider }),
             ...(task.execution.model === undefined ? {} : { model: task.execution.model }),

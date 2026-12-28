@@ -85,7 +85,10 @@ async function fixture(t: TestContext, replies: ReturnType<typeof reply>[]) {
   const agent = handle.agent
   const permissions: string[] = []
   ctx.provide('sessionPersistence', { async stat(sessionId: string) { return sessionId === id ? { header: agent.session.header } : undefined } })
-  ctx.provide('workspaceRegistry', { get: () => ({ id: 'workspace-loop', path: cwd }) })
+  ctx.provide('workspaceRegistry', {
+    get: () => ({ id: 'workspace-loop', defaultEnvironmentId: 'env-loop' }),
+    environments: { mainDirectory: () => cwd },
+  })
   ctx.provide('permissionPresets', { set(_session: unknown, preset: string) { permissions.push(preset) } })
   const task: AutomationTask = {
     id: 'automation-loop', name: 'Water reminder', prompt: 'Drink water.',

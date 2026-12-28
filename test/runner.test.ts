@@ -73,7 +73,7 @@ function fakeContext(
   let disposed = 0
   const workspace = {
     id: 'workspace-test',
-    path: '/tmp/workspace',
+    defaultEnvironmentId: 'env-workspace-test',
     async attachSession() { order.push('attach') },
   }
   const ctx = {
@@ -83,6 +83,7 @@ function fakeContext(
     workspaceRegistry: {
       get: () => workspace,
       create: async () => workspace,
+      environments: { mainDirectory: () => '/tmp/workspace' },
     },
     agentPresets: {
       async mount() { order.push('mount') },
@@ -183,7 +184,7 @@ test('fresh runner forwards only explicit reasoning and pinned runs never apply 
   const fake = fakeContext()
   const create = fake.ctx.agents.create.bind(fake.ctx.agents)
   const created: unknown[] = []
-  fake.ctx.agents.create = async (options) => { created.push(options.agentOptions); return create(options) }
+  fake.ctx.agents.create = async (options = {}) => { created.push(options.agentOptions); return create(options) }
   await new DshAutomationRunner(fake.ctx).run({ ...task, execution: { ...task.execution, reasoningEffort: 'vendor: auto' } }, run)
   await new DshAutomationRunner(fake.ctx).run(task, run)
   assert.deepEqual(created, [{ provider: 'provider', model: 'model', reasoningEffort: 'vendor: auto' }, { provider: 'provider', model: 'model' }])

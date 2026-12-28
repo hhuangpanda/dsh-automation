@@ -19,12 +19,16 @@ async function setup(t: test.TestContext) {
   await domain.init(now)
   const task = await domain.create(createRequest({ kind: 'once', fireAt: '2026-03-21T00:00:00.000Z' }), now)
   const meta = { id: 'target', cwd: task.execution.cwd, origin: undefined as 'subagent' | undefined }
-  const workspace = { path: task.execution.cwd, sessionIds: ['target', 'other'] }
+  const workspace = { defaultEnvironmentId: 'env-main', sessionIds: ['target', 'other'] }
   const archived: string[] = []
   let missing = false
   const services = {
     sessionPersistence: { stat: async () => missing ? undefined : { header: meta } },
-    workspaceRegistry: { get: () => workspace, archivedSessionIds: archived },
+    workspaceRegistry: {
+      get: () => workspace,
+      archivedSessionIds: archived,
+      environments: { mainDirectory: (environmentId: string) => environmentId === 'env-other' ? '/other' : task.execution.cwd },
+    },
   }
   const ctx = { get: (key: keyof typeof services) => services[key] } as unknown as Context
   const validations: Parameters<AgentConfiguration['validate']>[0][] = []
@@ -59,7 +63,7 @@ test('save rejects missing, wrong-workspace, nonmember, archived and subagent se
       if (kind === 'archived') f.archived.push('target')
       if (kind === 'subagent') f.meta.origin = 'subagent'
       if (kind === 'id') f.meta.id = 'other'
-      if (kind === 'workspacePath') f.workspace.path = '/other'
+      if (kind === 'workspacePath') f.workspace.defaultEnvironmentId = 'env-other'
       await assert.rejects(f.controller.update(f.task.id, { execution: { target: f.target, sessionTargetConfirmed: true } }), (error: unknown) => error instanceof AutomationError && error.code.startsWith('target_'))
       assert.deepEqual(f.domain.get(f.task.id).execution.target, { mode: 'fresh' })
     })
